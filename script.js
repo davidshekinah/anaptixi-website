@@ -220,3 +220,366 @@ function logout() {
     closeModals();
     checkAuthState();
 }
+
+// --- PRAYER TAB LOGIC ---
+
+// 1. Audio System (Sequential Queue from Google Drive IDs)
+const audioIds = [
+    "1ydyjHpjODkRRK1k_E2dTXxCrocMN5KSh", "1yIIc1smJOYPiciVSxeAt7Qge5gMwCjBN",
+    "1p2mztR3wEgsmRrbLKbXIuu9BOsHDPsUE", "1nAO0FitfauAAvP1PYBiRY-9VmlLy5f4S",
+    "1d4X04EQ1QyC5WcpqdiyCZHV-sN0VhPgg", "1-hR2RcFnOl6b8CRrOxRO8m3iKxawlTZI",
+    "1rsdEAvWGsQjeH_lsEbpJ-HFfzxCp_3Va", "1yFkD93TX6OxEQ09eIXp9ZrPwQ75mqFJc",
+    "1EVZmGtwrE5NmaS0oAyzEEmOFFO0ZmLcR", "1S-ApMviNPVVsKdqt_9_pH8CvDh3SBBJq"
+];
+let currentAudioIndex = 0;
+const audioPlayer = document.getElementById('ambient-audio-player');
+
+// Alert sound using a generic reliable web beep or base64 (Placeholder audio source for alarm)
+const alarmAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'); 
+alarmAudio.loop = true;
+
+if (audioPlayer) {
+    audioPlayer.addEventListener('ended', () => {
+        currentAudioIndex = (currentAudioIndex + 1) % audioIds.length;
+        playAmbientSound();
+    });
+}
+
+function playAmbientSound() {
+    const fileId = audioIds[currentAudioIndex];
+    audioPlayer.src = `https://docs.google.com/uc?export=download&id=${fileId}`;
+    audioPlayer.play().catch(e => console.log("Audio play prevented by browser policy", e));
+}
+
+function stopAmbientSound() {
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+}
+
+
+// 2. Sub-Tab Navigation
+function switchPrayerTab(tabName) {
+    document.querySelectorAll('.prayer-section').forEach(sec => sec.classList.add('hidden'));
+    document.querySelectorAll('.sub-tab-btn').forEach(btn => btn.classList.remove('active'));
+    
+    document.getElementById(`${tabName}-prayer-tab`).classList.remove('hidden');
+    document.getElementById(`tab-btn-${tabName}`).classList.add('active');
+
+    if(tabName === 'progress') loadProgressData();
+}
+
+
+// 3. Variables for Timers
+let activePrayerMode = null; // 'scheduled' or 'freewill'
+let prayerInterval = null;
+let secondsPassed = 0;
+let freewillStartTime = null;
+
+
+// 4. Initiating Prayer & Sound Prompt
+function initiatePrayerSession(mode) {
+    activePrayerMode = mode;
+    document.getElementById('sound-prompt-modal').classList.remove('hidden');
+}
+
+function confirmSoundChoice(wantsSound) {
+    document.getElementById('sound-prompt-modal').classList.add('hidden');
+    if (wantsSound) playAmbientSound();
+
+    if (activePrayerMode === 'scheduled') {
+        startScheduledTimer();
+    } else {
+        startFreewillTimer();
+    }
+}
+
+
+// 5. Scheduled Prayer (5 Minutes)
+function startScheduledTimer() {
+    const btn = document.getElementById('btn-start-scheduled');
+    const display = document.getElementById('scheduled-timer-display');
+    const statusText = document.getElementById('scheduled-status-text');
+    
+    btn.classList.add('hidden');
+    display.classList.remove('hidden');
+    statusText.classList.add('hidden');
+    
+    let timeLeft = 300; // 5 mins in seconds
+
+    prayerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const s = (timeLeft % 60).toString().padStart(2, '0');
+        display.innerText = `${m}:${s}`;
+
+        if (timeLeft <= 0) {
+            clearInterval(prayerInterval);
+            endScheduledPrayer();
+        }
+    }, 1000);
+}
+
+async function endScheduledPrayer() {
+    stopAmbientSound();
+    alarmAudio.play(); // Ring alarm to alert completion
+    
+    const display = document.getElementById('scheduled-timer-display');
+    display.innerText = "DONE!";
+    
+    // Stop alarm logic when they acknowledge
+    setTimeout(() => { alarmAudio.pause(); alarmAudio.currentTime = 0; }, 3000); 
+
+    const btn = document.getElementById('btn-start-scheduled');
+    const statusText = document.getElementById('scheduled-status-text');
+    const currentHour = new Date().getHours();
+    
+    // Save to MongoDB via Serverless
+    await saveSessionData('scheduled', { hour: currentHour, duration: 5 });
+
+    display.classList.add('hidden');
+    btn.classList.remove('hidden');
+    btn.innerText = "Stop Praying";
+    btn.disabled = true; // Make unresponsive
+    btn.style.opacity = "0.5";
+
+    // Setup Status Text
+    const nextHour = (currentHour + 1) % 24;
+    statusText.innerText = `You’ve prayed in this hour. Waiting for next hour.`;
+    statusText.classList.remove('hidden');
+
+    buildHourlyGrid(); // Refresh grid colors
+    checkForEndOfDayReport(currentHour);
+}
+
+
+// 6. Free-Will Prayer (Stopwatch)
+function startFreewillTimer() {
+    const btn = document.getElementById('btn-start-freewill');
+    const display = document.getElementById('freewill-timer-display');
+    
+    if (btn.innerText === "Stop Praying") {
+        endFreewillPrayer();
+        return;
+    }
+
+    btn.innerText = "Stop Praying";
+    btn.classList.add('logout-btn'); // Turn button red to indicate STOP
+    display.classList.remove('hidden');
+    
+    freewillStartTime = new Date();
+    secondsPassed = 0;
+
+    prayerInterval = setInterval(() => {
+        secondsPassed++;
+        const h = Math.floor(secondsPassed / 3600).toString().padStart(2, '0');
+        const m = Math.floor((secondsPassed % 3600) / 60).toString().padStart(2, '0');
+        const s = (secondsPassed % 60).toString().padStart(2, '0');
+        display.innerText = `${h}:${m}:${s}`;
+    }, 1000);
+}
+
+async function endFreewillPrayer() {
+    clearInterval(prayerInterval);
+    stopAmbientSound();
+    
+    const btn = document.getElementById('btn-start-freewill');
+    const display = document.getElementById('freewill-timer-display');
+    
+    btn.innerText = "Start Praying";
+    btn.classList.remove('logout-btn');
+    display.classList.add('hidden');
+    
+    const endTime = new Date();
+    const durationMins = Math.round(secondsPassed / 60);
+    
+    if (durationMins > 0) {
+        await saveSessionData('freewill', { 
+            duration: durationMins, 
+            startTime: freewillStartTime.toLocaleTimeString(), 
+            endTime: endTime.toLocaleTimeString() 
+        });
+        alert(`Session saved! You prayed for ${durationMins} minutes.`);
+    }
+}
+
+
+// 7. Grid Builder & Missed Hours Logic
+async function buildHourlyGrid() {
+    const grid = document.getElementById('hourly-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    
+    const currentHour = new Date().getHours();
+    
+    // Fetch user's completed hours for TODAY from database
+    const doneHours = await fetchTodayCompletedHours();
+
+    for (let i = 0; i < 24; i++) {
+        const box = document.createElement('div');
+        box.classList.add('hour-box');
+        
+        let displayHour = i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`;
+        box.innerText = displayHour;
+
+        if (doneHours.includes(i)) {
+            box.classList.add('done'); // Green
+        } else if (i < currentHour) {
+            box.classList.add('missed'); // Red (Passed and not done)
+        } else if (i === currentHour) {
+            box.classList.add('active-hour'); // Current hour highlight
+        }
+
+        grid.appendChild(box);
+    }
+}
+if(window.location.pathname.includes('prayer.html')) { buildHourlyGrid(); }
+
+
+// 8. Background Alarm Notification Loop (Every Hour at 00:00)
+setInterval(() => {
+    if(localStorage.getItem('isLoggedIn') === 'true') {
+        const now = new Date();
+        // Trigger exact on the hour top
+        if (now.getMinutes() === 0 && now.getSeconds() === 0) {
+            document.getElementById('alarm-notification-modal').classList.remove('hidden');
+            alarmAudio.play();
+        }
+    }
+}, 1000);
+
+function handleAlarm(action) {
+    document.getElementById('alarm-notification-modal').classList.add('hidden');
+    alarmAudio.pause();
+    alarmAudio.currentTime = 0;
+    
+    if (action === 'pray') {
+        if(!window.location.pathname.includes('prayer.html')) {
+            window.location.href = "prayer.html";
+        } else {
+            switchPrayerTab('scheduled');
+        }
+    }
+}
+
+
+// 9. EOD Progress Report Logic
+function checkForEndOfDayReport(hour) {
+    if (hour === 23) { // 11 PM Prayer Completed
+        document.getElementById('eod-report-text').innerText = "You are done with scheduled prayers today, would you like to download a progress report?";
+        document.getElementById('eod-report-modal').classList.remove('hidden');
+    }
+}
+
+function handleReportPrompt(response) {
+    document.getElementById('eod-report-modal').classList.add('hidden');
+    if(response === 'yes') {
+        switchPrayerTab('progress');
+        setTimeout(downloadProgressReport, 500); // Slight delay to render UI
+    }
+}
+
+
+// 10. PDF Downloader
+function downloadProgressReport() {
+    const element = document.getElementById('report-container');
+    const opt = {
+      margin:       0.5,
+      filename:     `Anaptixi_Progress_${new Date().toLocaleDateString().replace(/\//g, '-')}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2 },
+      jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(element).save();
+}
+
+
+// 11. Database Fetching/Saving Wrappers
+async function saveSessionData(type, payload) {
+    const user = JSON.parse(localStorage.getItem('userData'));
+    if(!user) return;
+    
+    const body = { username: user.username, type: type, date: new Date().toISOString().split('T')[0], ...payload };
+    
+    try {
+        await fetch('/.netlify/functions/prayerProgress', {
+            method: 'POST',
+            body: JSON.stringify(body)
+        });
+    } catch (e) { console.error("Failed to save session", e); }
+}
+
+async function fetchTodayCompletedHours() {
+    const user = JSON.parse(localStorage.getItem('userData'));
+    if(!user) return [];
+    
+    try {
+        const res = await fetch(`/.netlify/functions/prayerProgress?user=${user.username}&reqType=scheduledToday`);
+        const data = await res.json();
+        return data.hours || []; // Array of integers [1, 5, 14, 23]
+    } catch(e) { return []; }
+}
+
+async function loadProgressData() {
+    const user = JSON.parse(localStorage.getItem('userData'));
+    if(!user) return;
+    
+    try {
+        const res = await fetch(`/.netlify/functions/prayerProgress?user=${user.username}&reqType=stats`);
+        const data = await res.json();
+        
+        document.getElementById('stat-daily').innerText = `${data.daily}%`;
+        document.getElementById('stat-monthly').innerText = `${data.monthly}%`;
+        document.getElementById('stat-yearly').innerText = `${data.yearly}%`;
+        
+        const list = document.getElementById('freewill-session-list');
+        list.innerHTML = '';
+        if(data.freewill.length === 0) {
+            list.innerHTML = "<li>No free-will sessions logged yet.</li>";
+        } else {
+            data.freewill.forEach(session => {
+                const li = document.createElement('li');
+                li.innerText = `Free flow prayer for ${session.duration} minutes. Started: ${session.startTime} - Ended: ${session.endTime}`;
+                list.appendChild(li);
+            });
+        }
+    } catch(e) { console.error("Failed to load stats", e); }
+}
+
+
+// 12. ANAPTIXI AI Chat Function (UI Wrapper)
+async function sendChatMessage() {
+    const inputEl = document.getElementById('freewill-chat-input');
+    const msg = inputEl.value.trim();
+    if (!msg) return;
+
+    const log = document.getElementById('freewill-chat-log');
+    
+    // User Message
+    const userDiv = document.createElement('div');
+    userDiv.className = 'chat-message user';
+    userDiv.innerText = msg;
+    log.appendChild(userDiv);
+    
+    inputEl.value = '';
+    log.scrollTop = log.scrollHeight;
+
+    // AI Placeholder Loading
+    const aiDiv = document.createElement('div');
+    aiDiv.className = 'chat-message ai';
+    aiDiv.innerText = 'Typing...';
+    log.appendChild(aiDiv);
+
+    try {
+        // Send request to Netlify Serverless Function bridging Gemini AI
+        const response = await fetch('/.netlify/functions/chat', {
+            method: 'POST',
+            body: JSON.stringify({ message: msg })
+        });
+        const data = await response.json();
+        aiDiv.innerText = data.reply;
+    } catch(err) {
+        aiDiv.innerText = "Error connecting to ANAPTIXI AI. Please try again later.";
+    }
+    
+    log.scrollTop = log.scrollHeight;
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anaptixi Discipleship - Prayer</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <div id="countdown-container" class="hidden">
+            <p id="countdown-text"></p>
+        </div>
+
+        <div class="header-main">
+            <div class="logo-container">
+                <img src="ANAPTIXI LOGO.png" alt="Anaptixi Logo" class="logo">
+            </div>
+            
+            <div id="auth-container">
+                <div id="profile-widget" onclick="openProfileModal()">
+                    <img id="nav-profile-pic" src="" alt="Profile">
+                </div>
+            </div>
+        </div>
+
+        <nav id="main-nav">
+            <ul id="nav-list">
+                <li><a href="index.html">HOME</a></li>
+                <li><a href="contact.html">CONTACT US</a></li>
+                <li class="active"><a href="prayer.html">PRAYER</a></li>
+                <li><a href="bible-study.html">BIBLE STUDY</a></li>
+                <li><a href="sermon.html">SERMON</a></li>
+                <li><a href="worship.html">WORSHIP</a></li>
+                <li><a href="confession.html">CONFESSION</a></li>
+                <li><a href="meditation.html">MEDITATION</a></li>
+                <li><a href="daily-task.html">DAILY TASK</a></li>
+                <li><a href="progress.html">PROGRESS MONITOR</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="sub-tab-nav">
+            <button class="sub-tab-btn active" id="tab-btn-scheduled" onclick="switchPrayerTab('scheduled')">Scheduled Prayer</button>
+            <button class="sub-tab-btn" id="tab-btn-freewill" onclick="switchPrayerTab('freewill')">Free-Will Prayer</button>
+            <button class="sub-tab-btn" id="tab-btn-progress" onclick="switchPrayerTab('progress')">Progress Monitor</button>
+        </div>
+
+        <section id="scheduled-prayer-tab" class="prayer-section card">
+            <h2>Scheduled Prayer (5 mins/hour)</h2>
+            <div id="hourly-grid" class="hour-grid">
+                </div>
+            
+            <div class="prayer-controls">
+                <button id="btn-start-scheduled" class="submit-btn full-width" onclick="initiatePrayerSession('scheduled')">Start Praying</button>
+                <div id="scheduled-timer-display" class="hidden timer-text">05:00</div>
+                <p id="scheduled-status-text" class="status-text hidden"></p>
+            </div>
+        </section>
+
+        <section id="freewill-prayer-tab" class="prayer-section card hidden">
+            <h2>Free-Will Prayer</h2>
+            
+            <div class="prayer-controls">
+                <button id="btn-start-freewill" class="submit-btn full-width" onclick="initiatePrayerSession('freewill')">Start Praying</button>
+                <div id="freewill-timer-display" class="hidden timer-text">00:00:00</div>
+            </div>
+
+            <div class="ai-chat-module">
+                <h3>ANAPTIXI AI</h3>
+                <div id="freewill-chat-log" class="chat-log"></div>
+                <div class="chat-input-area">
+                    <input type="text" id="freewill-chat-input" placeholder="I'm here to aid your prayer, ask me any questions.">
+                    <button onclick="sendChatMessage()" class="submit-btn">Send</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="progress-monitor-tab" class="prayer-section card hidden">
+            <div id="report-container">
+                <h2>Progress Monitor</h2>
+                <div class="obedience-stats">
+                    <div class="stat-card">
+                        <h3>Daily Obedience</h3>
+                        <p id="stat-daily">0%</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Monthly Obedience</h3>
+                        <p id="stat-monthly">0%</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Yearly Obedience</h3>
+                        <p id="stat-yearly">0%</p>
+                    </div>
+                </div>
+
+                <div class="freewill-report">
+                    <h3>Free-Flow Session Report</h3>
+                    <ul id="freewill-session-list">
+                        </ul>
+                </div>
+            </div>
+
+            <button id="btn-download-report" class="submit-btn full-width" onclick="downloadProgressReport()">Download Progress Report</button>
+        </section>
+    </main>
+
+    <audio id="ambient-audio-player" style="display:none;"></audio>
+
+    <div id="sound-prompt-modal" class="modal hidden">
+        <div class="modal-content text-center">
+            <h2>Do you want a sound to play in the background as you pray?</h2>
+            <p class="safe-space">Please use an ear enhancement (earpiece, EarPods or a headset) for the best sound experience.</p>
+            <div class="btn-group">
+                <button onclick="confirmSoundChoice(true)" class="submit-btn">Yes</button>
+                <button onclick="confirmSoundChoice(false)" class="submit-btn logout-btn">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="alarm-notification-modal" class="modal hidden">
+        <div class="modal-content text-center">
+            <h2 class="warning uppercase">Hello Anaptixian, it’s time to pray!</h2>
+            <div class="btn-group">
+                <button onclick="handleAlarm('pray')" class="submit-btn">Pray Now</button>
+                <button onclick="handleAlarm('ignore')" class="submit-btn logout-btn">Ignore</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="eod-report-modal" class="modal hidden">
+        <div class="modal-content text-center">
+            <h2 id="eod-report-text">You are done with scheduled prayers today, would you like to download a progress report?</h2>
+            <div class="btn-group">
+                <button onclick="handleReportPrompt('yes')" class="submit-btn">Yes</button>
+                <button onclick="handleReportPrompt('no')" class="submit-btn logout-btn">No</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div id="datetime-container"></div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
