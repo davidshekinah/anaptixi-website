@@ -331,3 +331,20 @@ form textarea { height: 80px; }
 }
 .toggle-btn.active { color: var(--primary-color); border-bottom: 3px solid var(--primary-color); }
 .file-label { margin-top: 20px; display: block; font-weight: 600; font-size: 0.9em;}
+
+/* --- Contact Us Specific Styles --- */
+#mail-link {
+    color: #e94560; /* Distinct accent color separate from text and header color */
+    text-decoration: underline; /* Clear underlined styling */
+    font-weight: 600;
+    transition: color 0.2s ease-in-out;
+}
+
+#mail-link:hover {
+    color: var(--danger-color); /* Subtle interactive swap on hover */
+}
+
+#contact-notice p {
+    margin-bottom: 15px;
+    font-size: 1.05em;
+}

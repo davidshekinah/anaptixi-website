@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Anaptixi Discipleship</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header>
+        <div id="countdown-container" class="hidden">
+            <p id="countdown-text"></p>
+        </div>
+
+        <div class="header-main">
+            <div class="logo-container">
+                <img src="ANAPTIXI LOGO.png" alt="Anaptixi Logo" class="logo">
+            </div>
+            
+            <div id="auth-container">
+                <button id="login-register-btn" class="auth-btn" onclick="openAuthModal()">Login / Register</button>
+                <div id="profile-widget" class="hidden" onclick="openProfileModal()">
+                    <img id="nav-profile-pic" src="" alt="Profile">
+                </div>
+            </div>
+        </div>
+
+        <nav id="main-nav">
+            <ul id="nav-list">
+                <li><a href="index.html">HOME</a></li>
+                <li><a href="contact.html">CONTACT US</a></li>
+                <li class="restricted"><a href="prayer.html">PRAYER</a></li>
+                <li class="restricted"><a href="bible-study.html">BIBLE STUDY</a></li>
+                <li class="restricted"><a href="sermon.html">SERMON</a></li>
+                <li class="restricted"><a href="worship.html">WORSHIP</a></li>
+                <li class="restricted"><a href="confession.html">CONFESSION</a></li>
+                <li class="restricted"><a href="meditation.html">MEDITATION</a></li>
+                <li class="restricted"><a href="daily-task.html">DAILY TASK</a></li>
+                <li class="restricted"><a href="progress.html">PROGRESS MONITOR</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="contact-notice" class="card">
+            <h2>Important Notice</h2>
+            <p>Anaptixi Discipleship Platform does not have a physical office and we are not officially active on any social media platform at the moment.</p>
+            <p>We are currently reachable via <a href="mailto:anaptixiadmin@gmail.com" id="mail-link">mail</a> only and this is the only allowed channel for enquiries and other communication purposes.</p>
+            <p>You can also make use of the bubble at the bottom right of this website.</p>
+            <p>Blessings!</p>
+        </section>
+    </main>
+
+    <footer>
+        <div id="datetime-container"></div>
+        
+        <div id="ask-bubble" class="fab" onclick="toggleAskBox()">
+            ASK A QUESTION
+        </div>
+        <div id="ask-box" class="hidden card">
+            <form action="https://formspree.io/f/xdarkbvg" method="POST">
+                <textarea name="question" placeholder="Type your question here" required></textarea>
+                <button type="submit" class="submit-btn">✔️</button>
+            </form>
+        </div>
+    </footer>
+
+    <!-- Shared Application Modal -->
+    <div id="application-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close" onclick="closeModals()">&times;</span>
+            <h2>Application Form</h2>
+            <form action="https://formspree.io/f/xdarkbvg" method="POST" id="mentorship-form">
+                <label>Why do you want to join anaptixi?</label>
+                <textarea name="Why join?" required></textarea>
+
+                <label>Full Name</label>
+                <input type="text" name="Full Name" required>
+
+                <label>Date of birth</label>
+                <input type="date" name="DOB" required>
+
+                <label>State of Origin</label>
+                <input type="text" name="State of Origin" required>
+
+                <label>Educational status</label>
+                <select name="Education Status" id="edu-status" onchange="handleEduStatus()" required>
+                    <option value="">Select...</option>
+                    <option value="No formal education">No formal education</option>
+                    <option value="Secondary School Student">Secondary School Student (I am currently in school)</option>
+                    <option value="Secondary School Graduate">Secondary School Graduate (I am done with secondary school and obtained a school leaving certificate)</option>
+                    <option value="Undergraduate">Undergraduate (gained admission and studying currently)</option>
+                    <option value="Graduate">Graduate (I am done with first level University e.g., B.Sc. and obtained a degree)</option>
+                </select>
+
+                <div id="edu-secondary" class="hidden conditional-field">
+                    <input type="text" name="Secondary School Name" placeholder="What school do you attend?">
+                    <input type="text" name="Secondary School Class" placeholder="What class are you?">
+                </div>
+                <div id="edu-undergrad" class="hidden conditional-field">
+                    <input type="text" name="Undergrad Uni" placeholder="What University do you study at?">
+                    <input type="text" name="Undergrad Level" placeholder="What level are you currently?">
+                    <input type="text" name="Undergrad Program" placeholder="What programme are you studying?">
+                </div>
+                <div id="edu-grad" class="hidden conditional-field">
+                    <input type="text" name="Grad Year" placeholder="What year did you graduate?">
+                    <input type="text" name="NYSC Status" placeholder="Are you done with your NYSC service year or awaiting call up or currently at it?">
+                    <input type="text" name="Work Status" placeholder="Are you working already, if yes what is the schedule like, is it a 9-5 or remote job?">
+                </div>
+
+                <label>Are you going through a difficult phase at the moment?</label>
+                <select name="Difficult Phase Status" id="diff-status" onchange="handleDifficultPhase()">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+                <div id="difficult-box" class="hidden conditional-field">
+                    <p class="safe-space">Note that it is considered as highly confidential so this is a safe space.</p>
+                    <textarea name="Difficult Phase Details" placeholder="Share your difficult moment with us"></textarea>
+                    <label class="checkbox-label"><input type="checkbox" name="Share Difficult Phase Later"> I choose to share when I join.</label>
+                </div>
+
+                <label>Do you have any traumas? (Anything that happened in the recent or far past that still haunts or hurts you. For example: societal traumas, parental trauma, sexual trauma or event/incident related trauma)</label>
+                <select name="Trauma Status" id="trauma-status" onchange="handleTrauma()">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+                <div id="trauma-box" class="hidden conditional-field">
+                     <p class="safe-space">Note that it is considered as highly confidential so this is a safe space.</p>
+                    <textarea name="Trauma Details" placeholder="Share your traumas with us"></textarea>
+                    <label class="checkbox-label"><input type="checkbox" name="Share Trauma Later"> I choose to share when I join.</label>
+                </div>
+
+                <label>Do you subscribe to been pushed beyond your limits?</label>
+                <select name="Pushed beyond limits" required><option value="Yes">Yes</option><option value="No">No</option></select>
+
+                <label>Honor and obedience are key in submission, would that be an issue?</label>
+                <select name="Honor issue" required><option value="No">No</option><option value="Yes">Yes</option></select>
+
+                <label>Any other thing we should know?</label>
+                <textarea name="Anything else" placeholder="Tell us"></textarea>
+
+                <button type="submit" class="submit-btn full-width">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Shared Auth Modal -->
+    <div id="auth-modal" class="modal hidden">
+        <div class="modal-content auth-content">
+            <span class="close" onclick="closeModals()">&times;</span>
+            <div id="auth-toggle">
+                <button onclick="showLogin()" class="toggle-btn active" id="btn-login-tab">Login</button>
+                <button onclick="showRegister()" class="toggle-btn" id="btn-reg-tab">Register</button>
+            </div>
+            
+            <div id="login-section">
+                <h2>Welcome Back</h2>
+                <input type="text" id="login-handle" placeholder="Username (e.g., firstnamelastname@anaptixi.com)">
+                <input type="password" id="login-pass" placeholder="Password">
+                <button onclick="processLogin()" class="submit-btn full-width">Enter</button>
+            </div>
+
+            <div id="register-section" class="hidden">
+                <h2>Approved Member Registration</h2>
+                <input type="text" id="reg-firstname" placeholder="First Name" required>
+                <input type="text" id="reg-surname" placeholder="Surname" required>
+                <input type="text" id="reg-key" placeholder="Anaptixi Key" required>
+                <input type="number" id="reg-age" placeholder="Age" required>
+                <label class="file-label">Upload Profile Picture:
+                    <input type="file" id="reg-pic" accept="image/*" required>
+                </label>
+                <input type="password" id="reg-pass" placeholder="Password" required>
+                <button onclick="processRegistration()" class="submit-btn full-width">Register</button>
+                <p id="reg-error" style="color:red; font-size: 0.85em; text-align: center; margin-top: 10px;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Profile Modal -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-content profile-content">
+            <span class="close" onclick="closeModals()">&times;</span>
+            <h2 class="profile-title">My Profile</h2>
+            <div class="profile-pic-container">
+                <img id="display-pic" src="" alt="Profile Picture">
+            </div>
+            <div class="profile-details">
+                <p><strong>First Name:</strong> <span id="display-first"></span></p>
+                <p><strong>Surname:</strong> <span id="display-surname"></span></p>
+                <p><strong>Username:</strong> <span id="display-handle"></span></p>
+                <p><strong>Age:</strong> <span id="display-age"></span></p>
+            </div>
+            <button onclick="logout()" class="submit-btn logout-btn">Logout</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
