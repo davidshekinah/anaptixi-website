@@ -5,8 +5,6 @@ function getOrdinalNum(n) {
 
 function updateDateTime() {
     const now = new Date();
-    
-    // Formatting: Wednesday, 11th of July, 2026
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     
@@ -16,9 +14,9 @@ function updateDateTime() {
     const year = now.getFullYear();
     const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    document.getElementById('datetime-container').innerText = `${dayName}, ${dateNum} of ${monthName}, ${year} | ${timeString}`;
+    const dtContainer = document.getElementById('datetime-container');
+    if (dtContainer) dtContainer.innerText = `${dayName}, ${dateNum} of ${monthName}, ${year} | ${timeString}`;
     
-    // Only run countdown if logged in
     if(localStorage.getItem('isLoggedIn') === 'true') {
         const endOfDay = new Date();
         endOfDay.setHours(23, 59, 59, 999);
@@ -28,202 +26,87 @@ function updateDateTime() {
         const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const s = Math.floor((diff % (1000 * 60)) / 1000);
 
-        document.getElementById('countdown-text').innerText = 
-            `You have ${h} Hours ${m} Minutes ${s} Seconds till end of day, has your day been productive so far? Continue grinding, God is for you`;
+        const countContainer = document.getElementById('countdown-container');
+        const countText = document.getElementById('countdown-text');
+        if (countContainer) countContainer.classList.remove('hidden');
+        if (countText) {
+            countText.innerText = `You have ${h} Hours ${m} Minutes ${s} Seconds till end of day, has your day been productive so far? Continue grinding, God is for you`;
+        }
     }
 }
 setInterval(updateDateTime, 1000);
 updateDateTime();
 
-// --- 2. Work In Progress Links Interceptor ---
-document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll('#nav-list a').forEach(link => {
-        const href = link.getAttribute('href');
-        // If it's an HTML file but NOT home or contact
-        if(href.endsWith('.html') && href !== 'index.html' && href !== 'contact.html') {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                alert("We're actively working on making this page functional and ready for use on the website. Kindly check back consistently as more updates would be done on the websites soon. Blessing!");
-            });
-        }
-    });
-});
-
-// --- 3. Navigation & View State ---
+// --- 2. Safe Authentication View Loop ---
 function checkAuthState() {
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    const restrictedLinks = document.querySelectorAll('.restricted');
-    
-    if(isLoggedIn) {
-        restrictedLinks.forEach(link => link.classList.remove('hidden'));
-        document.getElementById('login-register-btn').classList.add('hidden');
-        document.getElementById('profile-widget').classList.remove('hidden');
-        document.getElementById('countdown-container').classList.remove('hidden');
+    const loginBtn = document.getElementById('login-register-btn');
+    const profileWidget = document.getElementById('profile-widget');
+    const navProfilePic = document.getElementById('nav-profile-pic');
+
+    if (isLoggedIn) {
+        if (loginBtn) loginBtn.classList.add('hidden');
+        if (profileWidget) profileWidget.classList.remove('hidden');
         
-        const userData = JSON.parse(localStorage.getItem('userData'));
-        document.getElementById('nav-profile-pic').src = userData.picBase64;
+        const userDataStr = localStorage.getItem('userData');
+        if (userDataStr) {
+            const userData = JSON.parse(userDataStr);
+            if (navProfilePic && userData.profilePic) navProfilePic.src = userData.profilePic;
+            
+            const dPic = document.getElementById('display-pic');
+            const dFirst = document.getElementById('display-first');
+            const dSurname = document.getElementById('display-surname');
+            const dHandle = document.getElementById('display-handle');
+            const dAge = document.getElementById('display-age');
+
+            if (dPic && userData.profilePic) dPic.src = userData.profilePic;
+            if (dFirst) dFirst.innerText = userData.firstName || '';
+            if (dSurname) dSurname.innerText = userData.surname || '';
+            if (dHandle) dHandle.innerText = userData.username || '';
+            if (dAge) dAge.innerText = userData.age || '';
+        }
     } else {
-        restrictedLinks.forEach(link => link.classList.add('hidden'));
-        document.getElementById('login-register-btn').classList.remove('hidden');
-        document.getElementById('profile-widget').classList.add('hidden');
-        document.getElementById('countdown-container').classList.add('hidden');
-    }
-}
-document.addEventListener("DOMContentLoaded", checkAuthState);
-
-// --- 4. Modals & UI Toggles ---
-function openApplicationForm() { document.getElementById('application-modal').classList.remove('hidden'); }
-function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); showLogin(); }
-function openProfileModal() { 
-    const data = JSON.parse(localStorage.getItem('userData'));
-    document.getElementById('display-pic').src = data.picBase64;
-    document.getElementById('display-first').innerText = data.firstName;
-    document.getElementById('display-surname').innerText = data.surname;
-    document.getElementById('display-handle').innerText = data.username;
-    document.getElementById('display-age').innerText = data.age;
-    document.getElementById('profile-modal').classList.remove('hidden'); 
-}
-function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden')); }
-function toggleAskBox() { document.getElementById('ask-box').classList.toggle('hidden'); }
-
-function showLogin() { 
-    document.getElementById('login-section').classList.remove('hidden'); 
-    document.getElementById('register-section').classList.add('hidden'); 
-    document.getElementById('btn-login-tab').classList.add('active');
-    document.getElementById('btn-reg-tab').classList.remove('active');
-}
-function showRegister() { 
-    document.getElementById('register-section').classList.remove('hidden'); 
-    document.getElementById('login-section').classList.add('hidden'); 
-    document.getElementById('btn-reg-tab').classList.add('active');
-    document.getElementById('btn-login-tab').classList.remove('active');
-}
-
-// --- 5. Application Form Logic ---
-function handleEduStatus() {
-    const status = document.getElementById('edu-status').value;
-    document.getElementById('edu-secondary').classList.add('hidden');
-    document.getElementById('edu-undergrad').classList.add('hidden');
-    document.getElementById('edu-grad').classList.add('hidden');
-    if(status === "Secondary School Student") document.getElementById('edu-secondary').classList.remove('hidden');
-    if(status === "Undergraduate") document.getElementById('edu-undergrad').classList.remove('hidden');
-    if(status === "Graduate") document.getElementById('edu-grad').classList.remove('hidden');
-}
-function handleDifficultPhase() {
-    const val = document.getElementById('diff-status').value;
-    val === 'Yes' ? document.getElementById('difficult-box').classList.remove('hidden') : document.getElementById('difficult-box').classList.add('hidden');
-}
-function handleTrauma() {
-    const val = document.getElementById('trauma-status').value;
-    val === 'Yes' ? document.getElementById('trauma-box').classList.remove('hidden') : document.getElementById('trauma-box').classList.add('hidden');
-}
-
-// --- 6. Security & Database Logic ---
-function calculateAnaptixiKey(firstName) {
-    firstName = firstName.toUpperCase().trim();
-    let keyString = "";
-    for(let i = 0; i < firstName.length; i++) {
-        let code = firstName.charCodeAt(i) - 64; 
-        if(code > 0 && code <= 26) keyString += code;
-    }
-    return keyString;
-}
-
-function getBase64(file) {
-   return new Promise((resolve, reject) => {
-     const reader = new FileReader();
-     reader.readAsDataURL(file);
-     reader.onload = () => resolve(reader.result);
-     reader.onerror = error => reject(error);
-   });
-}
-
-async function processRegistration() {
-    const errorEl = document.getElementById('reg-error');
-    errorEl.innerText = "Processing...";
-    
-    const fName = document.getElementById('reg-firstname').value;
-    const sName = document.getElementById('reg-surname').value;
-    const enteredKey = document.getElementById('reg-key').value;
-    const age = document.getElementById('reg-age').value;
-    const pass = document.getElementById('reg-pass').value;
-    const fileInput = document.getElementById('reg-pic');
-
-    const expectedKey = calculateAnaptixiKey(fName);
-    if(enteredKey !== expectedKey) {
-        errorEl.innerText = "Incorrect Anaptixi Key, contact the Admin for an Anaptixi key if you haven’t or enter the key correctly if you have";
-        return;
-    }
-
-    if(fileInput.files.length === 0) {
-        errorEl.innerText = "Please upload a profile picture.";
-        return;
-    }
-    const picBase64 = await getBase64(fileInput.files[0]);
-    const baseHandle = `${fName.toLowerCase()}${sName.toLowerCase()}@anaptixi.com`.replace(/\s/g, "");
-    
-    const newUser = {
-        firstName: fName,
-        surname: sName,
-        username: baseHandle, 
-        age: age,
-        picBase64: picBase64,
-        password: pass
-    };
-    
-    try {
-        const res = await fetch('/.netlify/functions/register', {
-            method: 'POST',
-            body: JSON.stringify(newUser)
-        });
-        const data = await res.json();
+        if (loginBtn) loginBtn.classList.remove('hidden');
+        if (profileWidget) profileWidget.classList.add('hidden');
         
-        if(data.success) {
-            alert(`Registration Successful! Your login handle is: ${data.username}`);
-            errorEl.innerText = "";
-            showLogin();
-        } else {
-            errorEl.innerText = "Registration failed. Database error.";
+        // Protect subpages from unauthenticated sessions
+        if (window.location.pathname.includes('prayer.html')) {
+            alert("Access denied. Please login first.");
+            window.location.href = "index.html";
         }
-    } catch(err) {
-        errorEl.innerText = "Network error connecting to backend.";
     }
 }
 
-async function processLogin() {
-    const handle = document.getElementById('login-handle').value;
-    const pass = document.getElementById('login-pass').value;
-
-    try {
-        const res = await fetch('/.netlify/functions/login', {
-            method: 'POST',
-            body: JSON.stringify({ username: handle, password: pass })
-        });
-        const data = await res.json();
-
-        if(data.success) {
-            localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('userData', JSON.stringify(data.user));
-            closeModals();
-            checkAuthState();
-        } else {
-            alert(data.error || "Invalid handle or password");
-        }
-    } catch(err) {
-        alert("Network error connecting to backend.");
-    }
+function openProfileModal() {
+    const modal = document.getElementById('profile-modal');
+    if (modal) modal.classList.remove('hidden');
 }
-
+function closeModals() {
+    const pModal = document.getElementById('profile-modal');
+    const sModal = document.getElementById('sound-prompt-modal');
+    const aModal = document.getElementById('alarm-notification-modal');
+    const eModal = document.getElementById('eod-report-modal');
+    if (pModal) pModal.classList.add('hidden');
+    if (sModal) sModal.classList.add('hidden');
+    if (aModal) aModal.classList.add('hidden');
+    if (eModal) eModal.classList.add('hidden');
+}
 function logout() {
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userData');
     closeModals();
-    checkAuthState();
+    window.location.href = "index.html";
 }
 
-// --- PRAYER TAB LOGIC ---
+document.addEventListener('DOMContentLoaded', () => {
+    checkAuthState();
+    if(window.location.pathname.includes('prayer.html')) {
+        buildHourlyGrid();
+    }
+});
 
-// 1. Audio System (Sequential Queue from Google Drive IDs)
+// --- 3. Sequential Audio Framework ---
+// PLACEHOLDER IDs: Replace these strings with your compressed file IDs later
 const audioIds = [
     "1ydyjHpjODkRRK1k_E2dTXxCrocMN5KSh", "1yIIc1smJOYPiciVSxeAt7Qge5gMwCjBN",
     "1p2mztR3wEgsmRrbLKbXIuu9BOsHDPsUE", "1nAO0FitfauAAvP1PYBiRY-9VmlLy5f4S",
@@ -233,9 +116,7 @@ const audioIds = [
 ];
 let currentAudioIndex = 0;
 const audioPlayer = document.getElementById('ambient-audio-player');
-
-// Alert sound using a generic reliable web beep or base64 (Placeholder audio source for alarm)
-const alarmAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'); 
+const alarmAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
 alarmAudio.loop = true;
 
 if (audioPlayer) {
@@ -246,44 +127,46 @@ if (audioPlayer) {
 }
 
 function playAmbientSound() {
+    if (!audioPlayer) return;
     const fileId = audioIds[currentAudioIndex];
-    audioPlayer.src = `https://docs.google.com/uc?export=download&id=${fileId}`;
-    audioPlayer.play().catch(e => console.log("Audio play prevented by browser policy", e));
+    
+    // UPDATED: Standardized Google CDN direct user-content connection link bypass
+    audioPlayer.src = `https://drive.usercontent.google.com/download?id=${fileId}&export=download`;
+    audioPlayer.play().catch(e => console.log("Audio contextual playback blocked", e));
 }
 
 function stopAmbientSound() {
+    if (!audioPlayer) return;
     audioPlayer.pause();
     audioPlayer.currentTime = 0;
 }
 
-
-// 2. Sub-Tab Navigation
+// --- 4. Sub-Tab Management ---
 function switchPrayerTab(tabName) {
     document.querySelectorAll('.prayer-section').forEach(sec => sec.classList.add('hidden'));
     document.querySelectorAll('.sub-tab-btn').forEach(btn => btn.classList.remove('active'));
     
-    document.getElementById(`${tabName}-prayer-tab`).classList.remove('hidden');
-    document.getElementById(`tab-btn-${tabName}`).classList.add('active');
+    const targetTab = document.getElementById(`${tabName}-prayer-tab`);
+    const targetBtn = document.getElementById(`tab-btn-${tabName}`);
+    if (targetTab) targetTab.classList.remove('hidden');
+    if (targetBtn) targetBtn.add ? targetBtn.classList.add('active') : targetBtn.className += " active";
 
     if(tabName === 'progress') loadProgressData();
 }
 
-
-// 3. Variables for Timers
-let activePrayerMode = null; // 'scheduled' or 'freewill'
+let activePrayerMode = null;
 let prayerInterval = null;
 let secondsPassed = 0;
 let freewillStartTime = null;
 
-
-// 4. Initiating Prayer & Sound Prompt
 function initiatePrayerSession(mode) {
     activePrayerMode = mode;
-    document.getElementById('sound-prompt-modal').classList.remove('hidden');
+    const modal = document.getElementById('sound-prompt-modal');
+    if (modal) modal.classList.remove('hidden');
 }
 
 function confirmSoundChoice(wantsSound) {
-    document.getElementById('sound-prompt-modal').classList.add('hidden');
+    closeModals();
     if (wantsSound) playAmbientSound();
 
     if (activePrayerMode === 'scheduled') {
@@ -293,24 +176,24 @@ function confirmSoundChoice(wantsSound) {
     }
 }
 
-
-// 5. Scheduled Prayer (5 Minutes)
+// --- 5. Scheduled Core Loop ---
 function startScheduledTimer() {
     const btn = document.getElementById('btn-start-scheduled');
     const display = document.getElementById('scheduled-timer-display');
     const statusText = document.getElementById('scheduled-status-text');
     
-    btn.classList.add('hidden');
-    display.classList.remove('hidden');
-    statusText.classList.add('hidden');
+    if (btn) btn.classList.add('hidden');
+    if (display) { display.classList.remove('hidden'); display.innerText = "05:00"; }
+    if (statusText) statusText.classList.add('hidden');
     
-    let timeLeft = 300; // 5 mins in seconds
+    let timeLeft = 300;
+    clearInterval(prayerInterval);
 
     prayerInterval = setInterval(() => {
         timeLeft--;
         const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
         const s = (timeLeft % 60).toString().padStart(2, '0');
-        display.innerText = `${m}:${s}`;
+        if (display) display.innerText = `${m}:${s}`;
 
         if (timeLeft <= 0) {
             clearInterval(prayerInterval);
@@ -321,60 +204,61 @@ function startScheduledTimer() {
 
 async function endScheduledPrayer() {
     stopAmbientSound();
-    alarmAudio.play(); // Ring alarm to alert completion
+    try { alarmAudio.play(); } catch(e){}
     
     const display = document.getElementById('scheduled-timer-display');
-    display.innerText = "DONE!";
+    if (display) display.innerText = "DONE!";
     
-    // Stop alarm logic when they acknowledge
-    setTimeout(() => { alarmAudio.pause(); alarmAudio.currentTime = 0; }, 3000); 
+    setTimeout(() => { alarmAudio.pause(); alarmAudio.currentTime = 0; }, 4000);
 
     const btn = document.getElementById('btn-start-scheduled');
     const statusText = document.getElementById('scheduled-status-text');
     const currentHour = new Date().getHours();
     
-    // Save to MongoDB via Serverless
     await saveSessionData('scheduled', { hour: currentHour, duration: 5 });
 
-    display.classList.add('hidden');
-    btn.classList.remove('hidden');
-    btn.innerText = "Stop Praying";
-    btn.disabled = true; // Make unresponsive
-    btn.style.opacity = "0.5";
+    if (display) display.classList.add('hidden');
+    if (btn) {
+        btn.classList.remove('hidden');
+        btn.innerText = "Stop Praying";
+        btn.disabled = true;
+        btn.style.opacity = "0.5";
+    }
 
-    // Setup Status Text
-    const nextHour = (currentHour + 1) % 24;
-    statusText.innerText = `You’ve prayed in this hour. Waiting for next hour.`;
-    statusText.classList.remove('hidden');
+    if (statusText) {
+        statusText.innerText = `You’ve prayed in this hour. Waiting for next hour.`;
+        statusText.classList.remove('hidden');
+    }
 
-    buildHourlyGrid(); // Refresh grid colors
+    buildHourlyGrid();
     checkForEndOfDayReport(currentHour);
 }
 
-
-// 6. Free-Will Prayer (Stopwatch)
+// --- 6. Free-Flow Core Loop ---
 function startFreewillTimer() {
     const btn = document.getElementById('btn-start-freewill');
     const display = document.getElementById('freewill-timer-display');
-    
+    if (!btn) return;
+
     if (btn.innerText === "Stop Praying") {
         endFreewillPrayer();
         return;
     }
 
     btn.innerText = "Stop Praying";
-    btn.classList.add('logout-btn'); // Turn button red to indicate STOP
-    display.classList.remove('hidden');
+    btn.classList.add('logout-btn');
+    if (display) { display.classList.remove('hidden'); display.innerText = "00:00:00"; }
     
     freewillStartTime = new Date();
     secondsPassed = 0;
+    clearInterval(prayerInterval);
 
     prayerInterval = setInterval(() => {
         secondsPassed++;
         const h = Math.floor(secondsPassed / 3600).toString().padStart(2, '0');
         const m = Math.floor((secondsPassed % 3600) / 60).toString().padStart(2, '0');
         const s = (secondsPassed % 60).toString().padStart(2, '0');
-        display.innerText = `${h}:${m}:${s}`;
+        if (display) display.innerText = `${h}:${m}:${s}`;
     }, 1000);
 }
 
@@ -385,70 +269,68 @@ async function endFreewillPrayer() {
     const btn = document.getElementById('btn-start-freewill');
     const display = document.getElementById('freewill-timer-display');
     
-    btn.innerText = "Start Praying";
-    btn.classList.remove('logout-btn');
-    display.classList.add('hidden');
+    if (btn) {
+        btn.innerText = "Start Praying";
+        btn.classList.remove('logout-btn');
+    }
+    if (display) display.classList.add('hidden');
     
     const endTime = new Date();
     const durationMins = Math.round(secondsPassed / 60);
     
-    if (durationMins > 0) {
+    if (durationMins >= 0) {
         await saveSessionData('freewill', { 
             duration: durationMins, 
             startTime: freewillStartTime.toLocaleTimeString(), 
             endTime: endTime.toLocaleTimeString() 
         });
-        alert(`Session saved! You prayed for ${durationMins} minutes.`);
+        alert(`Session complete. Saved ${durationMins} minutes to your profile.`);
     }
 }
 
-
-// 7. Grid Builder & Missed Hours Logic
+// --- 7. Grid Matrix Realtime Hydration ---
 async function buildHourlyGrid() {
     const grid = document.getElementById('hourly-grid');
     if (!grid) return;
     grid.innerHTML = '';
     
     const currentHour = new Date().getHours();
-    
-    // Fetch user's completed hours for TODAY from database
     const doneHours = await fetchTodayCompletedHours();
 
     for (let i = 0; i < 24; i++) {
         const box = document.createElement('div');
-        box.classList.add('hour-box');
+        box.className = 'hour-box';
         
         let displayHour = i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`;
         box.innerText = displayHour;
 
         if (doneHours.includes(i)) {
-            box.classList.add('done'); // Green
+            box.classList.add('done');
         } else if (i < currentHour) {
-            box.classList.add('missed'); // Red (Passed and not done)
+            box.classList.add('missed');
         } else if (i === currentHour) {
-            box.classList.add('active-hour'); // Current hour highlight
+            box.classList.add('active-hour');
         }
-
         grid.appendChild(box);
     }
 }
-if(window.location.pathname.includes('prayer.html')) { buildHourlyGrid(); }
 
-
-// 8. Background Alarm Notification Loop (Every Hour at 00:00)
+// --- 8. Background Clock Monitor ---
 setInterval(() => {
     if(localStorage.getItem('isLoggedIn') === 'true') {
         const now = new Date();
-        // Trigger exact on the hour top
         if (now.getMinutes() === 0 && now.getSeconds() === 0) {
-            document.getElementById('alarm-notification-modal').classList.remove('hidden');
-            alarmAudio.play();
+            const aModal = document.getElementById('alarm-notification-modal');
+            if (aModal) {
+                aModal.classList.remove('hidden');
+                try { alarmAudio.play(); } catch(e){}
+            }
         }
     }
 }, 1000);
 
 function handleAlarm(action) {
-    document.getElementById('alarm-notification-modal').classList.add('hidden');
+    closeModals();
     alarmAudio.pause();
     alarmAudio.currentTime = 0;
     
@@ -461,30 +343,28 @@ function handleAlarm(action) {
     }
 }
 
-
-// 9. EOD Progress Report Logic
 function checkForEndOfDayReport(hour) {
-    if (hour === 23) { // 11 PM Prayer Completed
-        document.getElementById('eod-report-text').innerText = "You are done with scheduled prayers today, would you like to download a progress report?";
-        document.getElementById('eod-report-modal').classList.remove('hidden');
+    if (hour === 23) {
+        const modal = document.getElementById('eod-report-modal');
+        if (modal) modal.classList.remove('hidden');
     }
 }
 
 function handleReportPrompt(response) {
-    document.getElementById('eod-report-modal').classList.add('hidden');
+    closeModals();
     if(response === 'yes') {
         switchPrayerTab('progress');
-        setTimeout(downloadProgressReport, 500); // Slight delay to render UI
+        setTimeout(downloadProgressReport, 600);
     }
 }
 
-
-// 10. PDF Downloader
+// --- 9. Document Exporter Engine ---
 function downloadProgressReport() {
     const element = document.getElementById('report-container');
+    if (!element) return;
     const opt = {
       margin:       0.5,
-      filename:     `Anaptixi_Progress_${new Date().toLocaleDateString().replace(/\//g, '-')}.pdf`,
+      filename:     `Anaptixi_Report_${new Date().toLocaleDateString().replace(/\//g, '-')}.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
       html2canvas:  { scale: 2 },
       jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -492,69 +372,72 @@ function downloadProgressReport() {
     html2pdf().set(opt).from(element).save();
 }
 
-
-// 11. Database Fetching/Saving Wrappers
+// --- 10. Service Wrappers ---
 async function saveSessionData(type, payload) {
-    const user = JSON.parse(localStorage.getItem('userData'));
-    if(!user) return;
+    const userStr = localStorage.getItem('userData');
+    if(!userStr) return;
+    const user = JSON.parse(userStr);
     
     const body = { username: user.username, type: type, date: new Date().toISOString().split('T')[0], ...payload };
-    
     try {
-        await fetch('/.netlify/functions/prayerProgress', {
-            method: 'POST',
-            body: JSON.stringify(body)
-        });
-    } catch (e) { console.error("Failed to save session", e); }
+        await fetch('/.netlify/functions/prayerProgress', { method: 'POST', body: JSON.stringify(body) });
+    } catch (e) { console.error(e); }
 }
 
 async function fetchTodayCompletedHours() {
-    const user = JSON.parse(localStorage.getItem('userData'));
-    if(!user) return [];
+    const userStr = localStorage.getItem('userData');
+    if(!userStr) return [];
+    const user = JSON.parse(userStr);
     
     try {
         const res = await fetch(`/.netlify/functions/prayerProgress?user=${user.username}&reqType=scheduledToday`);
         const data = await res.json();
-        return data.hours || []; // Array of integers [1, 5, 14, 23]
+        return data.hours || [];
     } catch(e) { return []; }
 }
 
 async function loadProgressData() {
-    const user = JSON.parse(localStorage.getItem('userData'));
-    if(!user) return;
+    const userStr = localStorage.getItem('userData');
+    if(!userStr) return;
+    const user = JSON.parse(userStr);
     
     try {
         const res = await fetch(`/.netlify/functions/prayerProgress?user=${user.username}&reqType=stats`);
         const data = await res.json();
         
-        document.getElementById('stat-daily').innerText = `${data.daily}%`;
-        document.getElementById('stat-monthly').innerText = `${data.monthly}%`;
-        document.getElementById('stat-yearly').innerText = `${data.yearly}%`;
+        const sd = document.getElementById('stat-daily');
+        const sm = document.getElementById('stat-monthly');
+        const sy = document.getElementById('stat-yearly');
+        if (sd) sd.innerText = `${data.daily}%`;
+        if (sm) sm.innerText = `${data.monthly}%`;
+        if (sy) sy.innerText = `${data.yearly}%`;
         
         const list = document.getElementById('freewill-session-list');
-        list.innerHTML = '';
-        if(data.freewill.length === 0) {
-            list.innerHTML = "<li>No free-will sessions logged yet.</li>";
-        } else {
-            data.freewill.forEach(session => {
-                const li = document.createElement('li');
-                li.innerText = `Free flow prayer for ${session.duration} minutes. Started: ${session.startTime} - Ended: ${session.endTime}`;
-                list.appendChild(li);
-            });
+        if (list) {
+            list.innerHTML = '';
+            if(!data.freewill || data.freewill.length === 0) {
+                list.innerHTML = "<li>No free-will sessions logged yet.</li>";
+            } else {
+                data.freewill.forEach(session => {
+                    const li = document.createElement('li');
+                    li.innerText = `Free flow prayer for ${session.duration} minutes. Started: ${session.startTime} - Ended: ${session.endTime}`;
+                    list.appendChild(li);
+                });
+            }
         }
-    } catch(e) { console.error("Failed to load stats", e); }
+    } catch(e) { console.error(e); }
 }
 
-
-// 12. ANAPTIXI AI Chat Function (UI Wrapper)
+// --- 11. ANAPTIXI AI Integration Engine ---
 async function sendChatMessage() {
     const inputEl = document.getElementById('freewill-chat-input');
+    if (!inputEl) return;
     const msg = inputEl.value.trim();
     if (!msg) return;
 
     const log = document.getElementById('freewill-chat-log');
+    if (!log) return;
     
-    // User Message
     const userDiv = document.createElement('div');
     userDiv.className = 'chat-message user';
     userDiv.innerText = msg;
@@ -563,14 +446,13 @@ async function sendChatMessage() {
     inputEl.value = '';
     log.scrollTop = log.scrollHeight;
 
-    // AI Placeholder Loading
     const aiDiv = document.createElement('div');
     aiDiv.className = 'chat-message ai';
     aiDiv.innerText = 'Typing...';
     log.appendChild(aiDiv);
+    log.scrollTop = log.scrollHeight;
 
     try {
-        // Send request to Netlify Serverless Function bridging Gemini AI
         const response = await fetch('/.netlify/functions/chat', {
             method: 'POST',
             body: JSON.stringify({ message: msg })
@@ -578,8 +460,7 @@ async function sendChatMessage() {
         const data = await response.json();
         aiDiv.innerText = data.reply;
     } catch(err) {
-        aiDiv.innerText = "Error connecting to ANAPTIXI AI. Please try again later.";
+        aiDiv.innerText = "Error connecting to ANAPTIXI AI.";
     }
-    
     log.scrollTop = log.scrollHeight;
 }

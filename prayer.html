@@ -21,7 +21,8 @@
             </div>
             
             <div id="auth-container">
-                <div id="profile-widget" onclick="openProfileModal()">
+                <button id="login-register-btn" class="auth-btn hidden" onclick="openAuthModal()">Login / Register</button>
+                <div id="profile-widget" class="hidden" onclick="openProfileModal()">
                     <img id="nav-profile-pic" src="" alt="Profile">
                 </div>
             </div>
@@ -108,6 +109,23 @@
             <button id="btn-download-report" class="submit-btn full-width" onclick="downloadProgressReport()">Download Progress Report</button>
         </section>
     </main>
+
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-content profile-content">
+            <span class="close" onclick="closeModals()">&times;</span>
+            <h2 class="profile-title">My Profile</h2>
+            <div class="profile-pic-container">
+                <img id="display-pic" src="" alt="Profile Picture">
+            </div>
+            <div class="profile-details">
+                <p><strong>First Name:</strong> <span id="display-first"></span></p>
+                <p><strong>Surname:</strong> <span id="display-surname"></span></p>
+                <p><strong>Username:</strong> <span id="display-handle"></span></p>
+                <p><strong>Age:</strong> <span id="display-age"></span></p>
+            </div>
+            <button onclick="logout()" class="submit-btn logout-btn">Logout</button>
+        </div>
+    </div>
 
     <audio id="ambient-audio-player" style="display:none;"></audio>
 
